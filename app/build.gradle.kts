@@ -1,14 +1,23 @@
+import org.gradle.api.GradleException
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
+//import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
+//import com.android.build.gradle.internal.cxx.configure.gradleLocalProperties
+
 android {
     namespace = "com.example.weatherapp"
     compileSdk = 36
 
+
+
     defaultConfig {
+
         applicationId = "com.example.weatherapp"
         minSdk = 26
         targetSdk = 36
@@ -16,6 +25,22 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val localProps = Properties().apply {
+            val file = rootProject.file("local.properties")
+            if (file.exists()) {
+                file.inputStream().use { load(it) }
+            }
+        }
+
+        val apiKey = localProps.getProperty("API_KEY")
+            ?: System.getenv("WEATHER_API_KEY")
+
+        if (apiKey.isNullOrBlank()) {
+            throw GradleException("Missing weather API key. Define API_KEY in local.properties or set a WEATHER_API_KEY environment variable.")
+        }
+
+        buildConfigField("String", "API_KEY", "\"$apiKey\"")
     }
 
     buildTypes {
@@ -36,6 +61,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
